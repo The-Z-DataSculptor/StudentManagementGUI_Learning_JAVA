@@ -25,7 +25,10 @@ class Student {
 
 public class StudentManagementSystem extends JFrame {
     private ArrayList<Student> studentList = new ArrayList<>();
+    private String[] availableCourses = {"CS 1102: Programming 1", "CS 1103: Programming 2", "MATH 1201: College Algebra"};
+
     private JTextArea viewStudentArea;
+    private JComboBox<String> enrollStudentDropdown;
 
     public StudentManagementSystem() {
         setTitle("Student Management System");
@@ -35,12 +38,12 @@ public class StudentManagementSystem extends JFrame {
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Manage Students", createStudentTab());
+        tabs.addTab("Enroll in Course", createEnrollmentTab());
         add(tabs, BorderLayout.CENTER);
     }
 
     private JPanel createStudentTab() {
         JPanel panel = new JPanel(new BorderLayout());
-        
         JPanel inputPanel = new JPanel(new GridLayout(3, 2, 5, 5));
         inputPanel.setBorder(BorderFactory.createTitledBorder("Add / Update Student"));
         
@@ -119,10 +122,48 @@ public class StudentManagementSystem extends JFrame {
         return panel;
     }
 
+    private JPanel createEnrollmentTab() {
+        JPanel panel = new JPanel(new GridLayout(4, 1, 10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        panel.add(new JLabel("Select Student:"));
+        enrollStudentDropdown = new JComboBox<>();
+        panel.add(enrollStudentDropdown);
+
+        panel.add(new JLabel("Select Course:"));
+        JComboBox<String> courseDropdown = new JComboBox<>(availableCourses);
+        panel.add(courseDropdown);
+
+        JButton enrollButton = new JButton("Enroll Student");
+        panel.add(enrollButton);
+
+        enrollButton.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                int selectedIndex = enrollStudentDropdown.getSelectedIndex();
+                if (selectedIndex == -1) {
+                    JOptionPane.showMessageDialog(null, "Please select a student first.");
+                    return;
+                }
+                String selectedCourse = (String) courseDropdown.getSelectedItem();
+                studentList.get(selectedIndex).course = selectedCourse;
+                refreshData();
+                JOptionPane.showMessageDialog(null, "Student successfully enrolled in " + selectedCourse);
+            }
+        });
+
+        return panel;
+    }
+
     private void refreshData() {
         viewStudentArea.setText("");
         for (Student s : studentList) {
             viewStudentArea.append(s.toString() + "\n");
+        }
+        if (enrollStudentDropdown != null) {
+            enrollStudentDropdown.removeAllItems();
+            for (Student s : studentList) {
+                enrollStudentDropdown.addItem(s.id + " - " + s.name);
+            }
         }
     }
 
