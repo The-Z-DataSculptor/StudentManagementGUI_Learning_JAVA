@@ -4,6 +4,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.ArrayList;
 
+// Student class to hold all data related to a single student
 class Student {
     String id;
     String name;
@@ -17,6 +18,7 @@ class Student {
         this.grade = "N/A";
     }
 
+    // This helps us display the student nicely in lists and text areas
     @Override
     public String toString() {
         return "ID: " + id + " | Name: " + name + " | Course: " + course + " | Grade: " + grade;
@@ -24,26 +26,39 @@ class Student {
 }
 
 public class StudentManagementSystem extends JFrame {
+    
+    // Data storage
     private ArrayList<Student> studentList = new ArrayList<>();
     private String[] availableCourses = {"CS 1102: Programming 1", "CS 1103: Programming 2", "MATH 1201: College Algebra"};
 
+    // GUI Components that need to be updated dynamically
     private JTextArea viewStudentArea;
     private JComboBox<String> enrollStudentDropdown;
+    private JComboBox<String> gradeStudentDropdown;
 
     public StudentManagementSystem() {
+        // Set up the main window
         setTitle("Student Management System");
         setSize(600, 500);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
 
+        // Use a TabbedPane to keep the interface organized
         JTabbedPane tabs = new JTabbedPane();
+
+        // Add our tabs
         tabs.addTab("Manage Students", createStudentTab());
         tabs.addTab("Enroll in Course", createEnrollmentTab());
+        tabs.addTab("Manage Grades", createGradeTab());
+
         add(tabs, BorderLayout.CENTER);
     }
 
+    // --- TAB 1: Student Management (Add, Update, View) ---
     private JPanel createStudentTab() {
         JPanel panel = new JPanel(new BorderLayout());
+        
+        // Top section for inputs
         JPanel inputPanel = new JPanel(new GridLayout(3, 2, 5, 5));
         inputPanel.setBorder(BorderFactory.createTitledBorder("Add / Update Student"));
         
@@ -60,6 +75,7 @@ public class StudentManagementSystem extends JFrame {
         inputPanel.add(addButton);
         inputPanel.add(updateButton);
 
+        // Bottom section for viewing
         viewStudentArea = new JTextArea();
         viewStudentArea.setEditable(false);
         JScrollPane scrollPane = new JScrollPane(viewStudentArea);
@@ -68,16 +84,20 @@ public class StudentManagementSystem extends JFrame {
         panel.add(inputPanel, BorderLayout.NORTH);
         panel.add(scrollPane, BorderLayout.CENTER);
 
+        // Event Handler: Add Student
         addButton.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 try {
                     String id = idField.getText().trim();
                     String name = nameField.getText().trim();
+                    
                     if (id.isEmpty() || name.isEmpty()) {
                         throw new Exception("ID and Name cannot be empty.");
                     }
-                    Integer.parseInt(id);
+                    // Validate ID is a number
+                    Integer.parseInt(id); 
 
+                    // Check for duplicate ID
                     for (Student s : studentList) {
                         if (s.id.equals(id)) {
                             JOptionPane.showMessageDialog(null, "Error: Student ID already exists!", "Error", JOptionPane.ERROR_MESSAGE);
@@ -86,10 +106,11 @@ public class StudentManagementSystem extends JFrame {
                     }
 
                     studentList.add(new Student(id, name));
-                    refreshData();
+                    refreshData(); // Dynamically update all screens
                     idField.setText("");
                     nameField.setText("");
                     JOptionPane.showMessageDialog(null, "Student added successfully!");
+
                 } catch (NumberFormatException ex) {
                     JOptionPane.showMessageDialog(null, "Error: Student ID must be a valid number.", "Input Error", JOptionPane.ERROR_MESSAGE);
                 } catch (Exception ex) {
@@ -98,10 +119,12 @@ public class StudentManagementSystem extends JFrame {
             }
         });
 
+        // Event Handler: Update Student
         updateButton.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 String id = idField.getText().trim();
                 String newName = nameField.getText().trim();
+                
                 boolean found = false;
                 for (Student s : studentList) {
                     if (s.id.equals(id)) {
@@ -110,6 +133,7 @@ public class StudentManagementSystem extends JFrame {
                         break;
                     }
                 }
+                
                 if (found) {
                     refreshData();
                     JOptionPane.showMessageDialog(null, "Student updated successfully!");
@@ -122,6 +146,7 @@ public class StudentManagementSystem extends JFrame {
         return panel;
     }
 
+    // --- TAB 2: Course Enrollment ---
     private JPanel createEnrollmentTab() {
         JPanel panel = new JPanel(new GridLayout(4, 1, 10, 10));
         panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
@@ -137,6 +162,7 @@ public class StudentManagementSystem extends JFrame {
         JButton enrollButton = new JButton("Enroll Student");
         panel.add(enrollButton);
 
+        // Event Handler: Enroll Student
         enrollButton.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 int selectedIndex = enrollStudentDropdown.getSelectedIndex();
@@ -144,6 +170,7 @@ public class StudentManagementSystem extends JFrame {
                     JOptionPane.showMessageDialog(null, "Please select a student first.");
                     return;
                 }
+                
                 String selectedCourse = (String) courseDropdown.getSelectedItem();
                 studentList.get(selectedIndex).course = selectedCourse;
                 refreshData();
@@ -154,20 +181,69 @@ public class StudentManagementSystem extends JFrame {
         return panel;
     }
 
+    // --- TAB 3: Grade Management ---
+    private JPanel createGradeTab() {
+        JPanel panel = new JPanel(new GridLayout(4, 1, 10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        panel.add(new JLabel("Select Enrolled Student:"));
+        gradeStudentDropdown = new JComboBox<>();
+        panel.add(gradeStudentDropdown);
+
+        panel.add(new JLabel("Enter Letter Grade (A, B, C, D, F):"));
+        JTextField gradeField = new JTextField();
+        panel.add(gradeField);
+
+        JButton gradeButton = new JButton("Assign Grade");
+        panel.add(gradeButton);
+
+        // Event Handler: Assign Grade
+        gradeButton.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                int selectedIndex = gradeStudentDropdown.getSelectedIndex();
+                if (selectedIndex == -1) {
+                    JOptionPane.showMessageDialog(null, "Please select a student first.");
+                    return;
+                }
+                
+                String grade = gradeField.getText().trim().toUpperCase();
+                if (grade.isEmpty()) {
+                    JOptionPane.showMessageDialog(null, "Grade field cannot be empty.", "Error", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                studentList.get(selectedIndex).grade = grade;
+                refreshData();
+                gradeField.setText("");
+                JOptionPane.showMessageDialog(null, "Grade assigned successfully!");
+            }
+        });
+
+        return panel;
+    }
+
+    // --- Helper Method: Dynamically Update Interfaces ---
     private void refreshData() {
+        // Refresh the text area showing all students
         viewStudentArea.setText("");
         for (Student s : studentList) {
             viewStudentArea.append(s.toString() + "\n");
         }
-        if (enrollStudentDropdown != null) {
-            enrollStudentDropdown.removeAllItems();
-            for (Student s : studentList) {
-                enrollStudentDropdown.addItem(s.id + " - " + s.name);
-            }
+
+        // Refresh dropdowns so they reflect the latest names/IDs
+        enrollStudentDropdown.removeAllItems();
+        gradeStudentDropdown.removeAllItems();
+        
+        for (Student s : studentList) {
+            String displayText = s.id + " - " + s.name;
+            enrollStudentDropdown.addItem(displayText);
+            gradeStudentDropdown.addItem(displayText);
         }
     }
 
+    // --- Main Method ---
     public static void main(String[] args) {
+        // Run the GUI on the Event Dispatch Thread (Best practice)
         SwingUtilities.invokeLater(new Runnable() {
             public void run() {
                 new StudentManagementSystem().setVisible(true);
